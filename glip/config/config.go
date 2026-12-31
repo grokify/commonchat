@@ -16,6 +16,7 @@ const (
 	PropNameUseShortFields                 = "useShortFields"
 	PropNameUseFieldExtraSpacing           = "useFieldExtraSpacing"
 	PropNameConvertTripleBacktick          = "convertTripleBacktick"
+	PropNameWebhookErrorAsBadRequest       = "webhookErrorAsBadRequest"
 )
 
 type ConverterConfig struct {
@@ -27,6 +28,7 @@ type ConverterConfig struct {
 	UseShortFields                 bool   `json:"useShortFields,omitempty"`
 	UseFieldExtraSpacing           bool   `json:"useFieldExtraSpacing,omitempty"`
 	ConvertTripleBacktick          bool   `json:"convertTripleBacktick,omitempty"`
+	WebhookErrorAsBadRequest       bool   `json:"webhookErrorAsBadRequest,omitempty"`
 }
 
 func NewConverterConfigMSI(cfg map[string]any) (*ConverterConfig, error) {
@@ -43,14 +45,8 @@ func DefaultConverterConfig() *ConverterConfig {
 }
 
 func (cfg *ConverterConfig) Clone() *ConverterConfig {
-	return &ConverterConfig{
-		EmojiURLFormat:                 cfg.EmojiURLFormat,
-		ActivityIncludeIntegrationName: cfg.ActivityIncludeIntegrationName,
-		UseAttachments:                 cfg.UseAttachments,
-		UseMarkdownQuote:               cfg.UseMarkdownQuote,
-		UseShortFields:                 cfg.UseShortFields,
-		UseFieldExtraSpacing:           cfg.UseFieldExtraSpacing,
-		ConvertTripleBacktick:          cfg.ConvertTripleBacktick}
+	clone := *cfg
+	return &clone
 }
 
 func (cfg *ConverterConfig) UpsertMSI(data map[string]any) (*ConverterConfig, error) {
@@ -97,6 +93,13 @@ func (cfg *ConverterConfig) UpsertMSI(data map[string]any) (*ConverterConfig, er
 			switch t := v.(type) {
 			case bool:
 				newCfg.UseFieldExtraSpacing = t
+			default:
+				errMsgs = append(errMsgs, fmt.Sprintf("`%s` is not `bool`", k))
+			}
+		case PropNameWebhookErrorAsBadRequest:
+			switch t := v.(type) {
+			case bool:
+				newCfg.WebhookErrorAsBadRequest = t
 			default:
 				errMsgs = append(errMsgs, fmt.Sprintf("`%s` is not `bool`", k))
 			}

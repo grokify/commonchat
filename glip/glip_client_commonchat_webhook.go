@@ -20,6 +20,7 @@ type GlipAdapter struct {
 
 func NewGlipAdapter(webhookURLOrUID string, cfg *config.ConverterConfig) *GlipAdapter {
 	glip := glipwebhook.NewGlipWebhookClient(webhookURLOrUID, 1)
+	glip.FastClient = &fasthttp.Client{}
 	return &GlipAdapter{
 		GlipClient:      glip,
 		WebhookURLOrUID: glip.WebhookURL,
@@ -60,7 +61,15 @@ func (adapter *GlipAdapter) SendWebhook(urlOrUID string, message commonchat.Mess
 		Str("event", "outgoing.webhook.glip").
 		Str("handler", "Glip Adapter").
 		Msg(string(glipMessageBytes))
-	return adapter.GlipClient.PostWebhookGUIDFast(urlOrUID, glipMessage)
+	req, resp, err := adapter.GlipClient.PostWebhookGUIDFast(urlOrUID, glipMessage)
+	if err == nil && adapter.CommonConverter.Config.WebhookErrorAsBadRequest && resp.StatusCode() == fasthttp.StatusOK {
+		var result struct{ Status string }
+		if json.Unmarshal(resp.Body(), &result) == nil && result.Status == "error" {
+			resp.SetStatusCode(fasthttp.StatusBadRequest)
+			resp.Header.SetStatusMessage([]byte(fasthttp.StatusMessage(fasthttp.StatusBadRequest)))
+		}
+	}
+	return req, resp, err
 }
 
 func (adapter *GlipAdapter) SendMessage(message commonchat.Message, glipmsg any, opts map[string]any) (*fasthttp.Request, *fasthttp.Response, error) {
