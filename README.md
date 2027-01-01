@@ -30,6 +30,11 @@ CommonChat is an abstraction library for chat / team messaging services like Gli
 * Common message format - After converting a message to the `commonchat.Message` format, the libraries can be used to convert to individula chat services.
 * Webhook clients - Given a webhook URL, the clients use the `commonchat.Adapter` interface to enable webhook API calls using the `commonchat.Message` format.
 
+Glip sometimes responds with HTTP 200 and a JSON body containing `"status":"error"`.
+Set `webhookErrorAsBadRequest` to `true` in the Glip configuration or per-call options
+to return HTTP 400 for these responses while preserving the body. The default keeps
+the original status.
+
 It is currently used with the Chathooks webhook formatting service:
 
 [https://github.com/grokify/chathooks](https://github.com/grokify/chathooks)
